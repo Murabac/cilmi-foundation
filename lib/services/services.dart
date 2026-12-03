@@ -89,6 +89,13 @@ class AuthService {
   }
 
   Future<void> signOut() => _client.auth.signOut();
+
+  /// Removes this app's data for the signed-in login (migration 040), then
+  /// signs out. The shared auth user itself is kept for other apps.
+  Future<void> deleteMyAccount() async {
+    await _db(_client).rpc('delete_my_account');
+    await _client.auth.signOut();
+  }
 }
 
 class ProfileService {

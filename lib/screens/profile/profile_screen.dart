@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/providers.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/dashboard_actions.dart';
 import '../../widgets/member_business_card.dart';
 import '../../widgets/widgets.dart';
@@ -103,6 +104,16 @@ class ProfileScreen extends ConsumerWidget {
               icon: const Icon(Icons.logout),
               label: Text(l10n.t('sign_out')),
             ),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: BrandColors.urgent,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => _confirmDeleteAccount(context, ref, l10n),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l10n.t('delete_account')),
+            ),
             const SizedBox(height: 24),
           ],
         );
@@ -117,5 +128,50 @@ class ProfileScreen extends ConsumerWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.t('delete_account_title')),
+        content: Text(l10n.t('delete_account_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: BrandColors.urgent,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.t('delete')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(authServiceProvider).deleteMyAccount();
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.t('delete_account_done'))),
+      );
+      if (context.mounted && Navigator.canPop(context) && showAppBar) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      final key = e.toString().contains('last_super_admin')
+          ? 'delete_account_last_admin'
+          : 'error_generic';
+      messenger.showSnackBar(SnackBar(content: Text(l10n.t(key))));
+    }
   }
 }
